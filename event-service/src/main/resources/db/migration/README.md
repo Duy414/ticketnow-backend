@@ -4,4 +4,3 @@
 Service tự chạy các file mới theo thứ tự số phiên bản khi khởi động.
 
 Không sửa file đã gộp vào `main`, hãy tạo file có số phiên bản mới.
-Hiện chưa có file nào vì chưa chốt thiết kế database.

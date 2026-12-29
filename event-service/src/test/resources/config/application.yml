@@ -1,0 +1,5 @@
+# Cấu hình khi chạy test, ghi đè application.yml chính.
+# Dùng database riêng để test không đụng vào dữ liệu đang phát triển.
+spring:
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/ticketnow_event_test?createDatabaseIfNotExist=true

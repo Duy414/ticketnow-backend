@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: account-service
+  config:
+    # Đọc file .env chung ở thư mục ticketnow-backend, dù chạy từ thư mục đó hay từ thư mục service.
+    import:
+      - "optional:file:.env[.properties]"
+      - "optional:file:../.env[.properties]"
+  datasource:
+    # Database riêng của service, tự tạo ở lần chạy đầu.
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/ticketnow_account?createDatabaseIfNotExist=true
+    username: ${MYSQL_USER:ticketnow}
+    password: ${MYSQL_PASSWORD}
+    hikari:
+      # Báo lỗi sau 5 giây nếu MySQL không trả lời (mặc định 30 giây).
+      connection-timeout: 5000
+  jpa:
+    # Cấu trúc bảng do Flyway quản lý, Hibernate chỉ kiểm tra cho khớp.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+server:
+  port: ${ACCOUNT_SERVICE_PORT:8081}
+
+# GET /api/account/health cho biết service, MySQL có đang hoạt động không.
+management:
+  endpoints:
+    web:
+      base-path: /api/account
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-components: always

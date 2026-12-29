@@ -1,0 +1,8 @@
+# Cấu hình khi chạy test, ghi đè application.yml chính.
+# Dùng database và ngăn Redis riêng để test không đụng vào dữ liệu đang phát triển.
+spring:
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/ticketnow_booking_test?createDatabaseIfNotExist=true
+  data:
+    redis:
+      database: 1

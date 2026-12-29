@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: booking-service
+  config:
+    # Đọc file .env chung ở thư mục ticketnow-backend, dù chạy từ thư mục đó hay từ thư mục service.
+    import:
+      - "optional:file:.env[.properties]"
+      - "optional:file:../.env[.properties]"
+  datasource:
+    # Database riêng của service, tự tạo ở lần chạy đầu.
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/ticketnow_booking?createDatabaseIfNotExist=true
+    username: ${MYSQL_USER:ticketnow}
+    password: ${MYSQL_PASSWORD}
+    hikari:
+      # Báo lỗi sau 5 giây nếu MySQL không trả lời (mặc định 30 giây).
+      connection-timeout: 5000
+  jpa:
+    # Cấu trúc bảng do Flyway quản lý, Hibernate chỉ kiểm tra cho khớp.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      # Báo lỗi sau 2 giây nếu Redis không trả lời (mặc định 60 giây).
+      timeout: 2s
+
+server:
+  port: ${BOOKING_SERVICE_PORT:8083}
+
+# GET /api/booking/health cho biết service, MySQL và Redis có đang hoạt động không.
+management:
+  endpoints:
+    web:
+      base-path: /api/booking
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-components: always

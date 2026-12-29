@@ -1,7 +1,7 @@
 # ticketnow-backend
 
 Backend của ticketnow, hệ thống đặt vé sự kiện trực tuyến có chọn ghế, chia thành ba service.
-Giao diện web nằm ở repo riêng `ticketnow-frontend`.
+Giao diện web nằm ở repo riêng: [ticketnow-frontend](https://github.com/Duy414/ticketnow-frontend). `ticketnow-frontend`.
 
 Hiện tại đây là khung dự án: ba service khởi động được, kết nối MySQL và Redis, có Swagger. Chưa có chức năng nghiệp vụ.
 

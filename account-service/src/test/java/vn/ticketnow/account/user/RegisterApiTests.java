@@ -91,6 +91,26 @@ class RegisterApiTests {
                 .andExpect(jsonPath("$.detail").value("Email này đã được đăng ký."));
     }
 
+    /** Ghi thẳng chữ hoa vào database, vì API tự đổi email sang chữ thường nên không thử được ràng buộc. */
+    @Test
+    void databaseVanCoiEmailKhacHoaThuongLaTrung() throws Exception {
+        jdbc.update("""
+                INSERT INTO users (email, password_hash, full_name, created_at, updated_at)
+                VALUES ('HOA@Example.com', 'x', 'Thử', NOW(6), NOW(6))
+                """);
+
+        register(body("hoa@example.com", PASSWORD, "Thử", "null")).andExpect(status().isConflict());
+    }
+
+    @Test
+    void emailKhacDauLaHaiTaiKhoan() throws Exception {
+        register(body("jose@example.com", PASSWORD, "Thử", "null")).andExpect(status().isCreated());
+        register(body("josé@example.com", PASSWORD, "Thử", "null")).andExpect(status().isCreated());
+
+        assertThat(findUser("jose@example.com").get("email")).isEqualTo("jose@example.com");
+        assertThat(findUser("josé@example.com").get("email")).isEqualTo("josé@example.com");
+    }
+
     @Test
     void matKhau7KyTuTra400VaKhongRaLog(CapturedOutput output) throws Exception {
         String shortPassword = "Lo#9xQz";

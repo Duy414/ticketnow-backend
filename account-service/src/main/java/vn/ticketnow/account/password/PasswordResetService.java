@@ -67,16 +67,16 @@ public class PasswordResetService {
 
     private void createAndSend(String email) {
         try {
-            Optional<String> token = transaction.execute(status -> createToken(email));
+            Optional<ResetLink> link = transaction.execute(status -> createLink(email));
             // Gửi mail sau khi transaction xong, để không giữ kết nối database trong lúc chờ SMTP.
-            token.ifPresent(value -> linkSender.send(email, linkPrefix + value));
+            link.ifPresent(l -> linkSender.send(l.email(), linkPrefix + l.token()));
         } catch (RuntimeException e) {
             log.error("Không xử lý được yêu cầu quên mật khẩu: {}", e.getClass().getSimpleName());
         }
     }
 
     /** Trả rỗng nếu email không có tài khoản hoặc vừa được gửi link trong vòng một phút. */
-    private Optional<String> createToken(String email) {
+    private Optional<ResetLink> createLink(String email) {
         Optional<User> user = users.findIdByEmail(email).flatMap(users::findByIdForUpdate);
         Instant now = Instant.now();
         if (user.isEmpty()
@@ -87,7 +87,16 @@ public class PasswordResetService {
         resetTokens.cancelAllOfUser(userId, now);
         String token = SecureTokens.generate();
         resetTokens.save(new PasswordResetToken(userId, SecureTokens.hash(token), now.plus(LINK_TTL)));
-        return Optional.of(token);
+        return Optional.of(new ResetLink(user.get().getEmail(), token));
+    }
+
+    /** email lấy từ database, không dùng email người gọi nhập, để link không tới nhầm hộp thư. */
+    private record ResetLink(String email, String token) {
+
+        @Override
+        public String toString() {
+            return "ResetLink[***]";
+        }
     }
 
     @Transactional

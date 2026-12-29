@@ -3,6 +3,7 @@ package vn.ticketnow.account.password;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -86,10 +87,7 @@ class PasswordResetApiTests {
     @BeforeEach
     void taoNguoiDung() {
         delete();
-        jdbc.update("""
-                INSERT INTO users (email, password_hash, full_name, role, created_at, updated_at)
-                VALUES (?, ?, 'Nguyễn An', 'CUSTOMER', NOW(6), NOW(6))
-                """, EMAIL, new BCryptPasswordEncoder(4).encode(PASSWORD));
+        insertUser(EMAIL);
     }
 
     @AfterEach
@@ -99,11 +97,16 @@ class PasswordResetApiTests {
     }
 
     private void delete() {
+        delete("%" + DOMAIN);
+        delete("sam@example.com");
+    }
+
+    private void delete(String emailPattern) {
         for (String table : List.of("password_reset_tokens", "refresh_tokens")) {
             jdbc.update("DELETE t FROM " + table + " t JOIN users u ON u.id = t.user_id WHERE u.email LIKE ?",
-                    "%" + DOMAIN);
+                    emailPattern);
         }
-        jdbc.update("DELETE FROM users WHERE email LIKE ?", "%" + DOMAIN);
+        jdbc.update("DELETE FROM users WHERE email LIKE ?", emailPattern);
     }
 
     // ----- Quên mật khẩu -----
@@ -133,6 +136,30 @@ class PasswordResetApiTests {
 
         assertThat(missing).isEqualTo(existing).contains(FORGOT_MESSAGE);
         assertThat(sentMails(1).getFirst().getTo()).containsExactly(EMAIL);
+    }
+
+    /** š khác s: nếu coi là một thì link của sam@ có thể tới hộp thư của người khác. */
+    @Test
+    void emailKhacDauKhongTaoLinkVaKhongGuiMail() throws Exception {
+        insertUser("sam@example.com");
+
+        forgot("šam@example.com");
+        waitForBackgroundWork();
+
+        verify(mailSender, never()).send(any(SimpleMailMessage.class));
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM password_reset_tokens t JOIN users u ON u.id = t.user_id
+                WHERE u.email = 'sam@example.com'
+                """, Integer.class)).isZero();
+    }
+
+    @Test
+    void guiToiEmailTrongDatabaseChuKhongPhaiEmailVuaNhap() throws Exception {
+        insertUser("Binh" + DOMAIN);
+
+        forgot("binh" + DOMAIN);
+
+        assertThat(sentMails(1).getFirst().getTo()).containsExactly("Binh" + DOMAIN);
     }
 
     @Test
@@ -294,6 +321,13 @@ class PasswordResetApiTests {
     }
 
     // ----- Hàm dùng chung -----
+
+    private void insertUser(String email) {
+        jdbc.update("""
+                INSERT INTO users (email, password_hash, full_name, role, created_at, updated_at)
+                VALUES (?, ?, 'Nguyễn An', 'CUSTOMER', NOW(6), NOW(6))
+                """, email, new BCryptPasswordEncoder(4).encode(PASSWORD));
+    }
 
     private String forgot(String email) throws Exception {
         return postJson("forgot-password", "{\"email\":\"" + email + "\"}")

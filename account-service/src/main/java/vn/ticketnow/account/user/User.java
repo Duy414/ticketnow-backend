@@ -110,6 +110,17 @@ public class User {
         this.role = role;
     }
 
+    public void updateProfile(String fullName, String phone) {
+        this.fullName = fullName;
+        this.phone = phone;
+    }
+
+    /** Đổi mật khẩu, xóa luôn khóa tạm do nhập sai. Tài khoản bị admin khóa vẫn bị khóa. */
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+        resetFailedLogins();
+    }
+
     public void lock() {
         status = UserStatus.LOCKED;
     }

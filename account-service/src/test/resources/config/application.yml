@@ -3,8 +3,16 @@
 spring:
   datasource:
     url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/ticketnow_account_test?createDatabaseIfNotExist=true
+  mail:
+    # Để trống để test không gửi mail thật theo file .env.
+    host: ""
+    username: ""
+    password: ""
 
 app:
+  frontend-url: http://localhost:5173
+  mail:
+    from: ""
   jwt:
     # Khóa giả, chỉ dùng cho test.
     secret: a2hvYS1naWEtY2hpLWR1bmctY2hvLXRlc3QtMDEyMzQ1Njc4OQ==

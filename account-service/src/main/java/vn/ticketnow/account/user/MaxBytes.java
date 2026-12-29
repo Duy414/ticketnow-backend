@@ -12,7 +12,7 @@ import jakarta.validation.ConstraintValidatorContext;
 import jakarta.validation.Payload;
 
 /** Giới hạn độ dài theo byte UTF-8, vì BCrypt chỉ dùng được 72 byte đầu của mật khẩu. */
-@Target(ElementType.FIELD)
+@Target({ElementType.FIELD, ElementType.ANNOTATION_TYPE})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = MaxBytes.Validator.class)
 public @interface MaxBytes {

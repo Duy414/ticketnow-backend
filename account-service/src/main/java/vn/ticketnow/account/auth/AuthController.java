@@ -23,7 +23,7 @@ import jakarta.validation.Valid;
 @SecurityRequirements
 public class AuthController {
 
-    private static final String COOKIE = "refresh_token";
+    public static final String REFRESH_COOKIE = "refresh_token";
 
     private final AuthService authService;
     private final boolean secureCookie;
@@ -42,14 +42,14 @@ public class AuthController {
     @PostMapping("/refresh")
     @Operation(summary = "Làm mới token", description = "Trình duyệt tự gửi cookie. Token cũ bị hủy.")
     public ResponseEntity<TokenResponse> refresh(
-            @Parameter(hidden = true) @CookieValue(name = COOKIE, required = false) String refreshToken) {
+            @Parameter(hidden = true) @CookieValue(name = REFRESH_COOKIE, required = false) String refreshToken) {
         return respond(authService.refresh(refreshToken));
     }
 
     @PostMapping("/logout")
     @Operation(summary = "Đăng xuất", description = "Hủy refresh token và xóa cookie.")
     public ResponseEntity<Void> logout(
-            @Parameter(hidden = true) @CookieValue(name = COOKIE, required = false) String refreshToken) {
+            @Parameter(hidden = true) @CookieValue(name = REFRESH_COOKIE, required = false) String refreshToken) {
         authService.logout(refreshToken);
         return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO)).build();
     }
@@ -61,7 +61,7 @@ public class AuthController {
     }
 
     private String cookie(String value, Duration maxAge) {
-        return ResponseCookie.from(COOKIE, value)
+        return ResponseCookie.from(REFRESH_COOKIE, value)
                 .httpOnly(true)
                 .secure(secureCookie)
                 .sameSite("Strict")

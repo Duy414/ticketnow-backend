@@ -8,6 +8,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import vn.ticketnow.account.common.SecureTokens;
 import vn.ticketnow.account.common.UnauthorizedException;
 import vn.ticketnow.account.user.User;
 import vn.ticketnow.account.user.UserRepository;
@@ -61,7 +62,7 @@ public class AuthService {
         if (refreshToken == null) {
             throw new UnauthorizedException(REFRESH_ERROR);
         }
-        String hash = TokenService.hash(refreshToken);
+        String hash = SecureTokens.hash(refreshToken);
         // Khóa người dùng trước, để không cấp token mới đúng lúc admin đang hủy phiên của người đó.
         User user = refreshTokens.findUserId(hash).flatMap(users::findByIdForUpdate)
                 .orElseThrow(() -> new UnauthorizedException(REFRESH_ERROR));
@@ -78,8 +79,15 @@ public class AuthService {
     @Transactional
     public void logout(String refreshToken) {
         if (refreshToken != null) {
-            refreshTokens.revokeActive(TokenService.hash(refreshToken), Instant.now());
+            refreshTokens.revokeActive(SecureTokens.hash(refreshToken), Instant.now());
         }
+    }
+
+    /** Đổi mật khẩu xong thì hủy các phiên khác. currentToken null thì hủy hết. Gọi khi đã khóa dòng user. */
+    @Transactional
+    public void revokeOtherSessions(Long userId, String currentToken) {
+        String keep = currentToken == null ? "" : SecureTokens.hash(currentToken);
+        refreshTokens.revokeOthersOfUser(userId, keep, Instant.now());
     }
 
     /** BCrypt chỉ so 72 byte đầu, nên mật khẩu dài hơn phải coi là sai. */

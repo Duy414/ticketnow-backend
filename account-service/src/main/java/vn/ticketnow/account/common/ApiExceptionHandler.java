@@ -41,6 +41,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler
+    ProblemDetail handleBadRequest(BadRequestException e) {
+        ProblemDetail body = problem(HttpStatus.BAD_REQUEST, "Dữ liệu không hợp lệ", e.getMessage());
+        body.setProperty("errors", Map.of(e.getField(), e.getMessage()));
+        return body;
+    }
+
+    @ExceptionHandler
     ProblemDetail handleConflict(ConflictException e) {
         return problem(HttpStatus.CONFLICT, "Không thực hiện được", e.getMessage());
     }

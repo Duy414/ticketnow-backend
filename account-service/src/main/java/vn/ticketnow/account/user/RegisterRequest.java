@@ -4,7 +4,6 @@ import java.util.Locale;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -15,9 +14,7 @@ public record RegisterRequest(
         @Size(max = 255, message = "Email không được dài quá 255 ký tự.")
         String email,
 
-        @NotNull(message = "Vui lòng nhập mật khẩu.")
-        @Size(min = 8, message = "Mật khẩu phải có ít nhất 8 ký tự.")
-        @MaxBytes(value = 72, message = "Mật khẩu không được dài quá 72 byte.")
+        @NewPassword
         String password,
 
         @NotBlank(message = "Vui lòng nhập họ tên.")

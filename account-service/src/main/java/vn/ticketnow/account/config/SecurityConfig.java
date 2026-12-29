@@ -20,7 +20,7 @@ import org.springframework.security.oauth2.server.resource.web.DefaultBearerToke
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Chỉ mở trang kiểm tra hệ thống, Swagger, đăng ký và đăng nhập. API khác cần access token.
+ * Chỉ mở trang kiểm tra hệ thống, Swagger, đăng ký, đăng nhập và quên mật khẩu. API khác cần access token.
  * Giới hạn vai trò từng API bằng {@code @PreAuthorize("hasRole('ADMIN')")}.
  */
 @Configuration
@@ -28,7 +28,8 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     private static final String[] PUBLIC_POSTS = {
-            "/api/account/register", "/api/account/login", "/api/account/refresh", "/api/account/logout"};
+            "/api/account/register", "/api/account/login", "/api/account/refresh", "/api/account/logout",
+            "/api/account/forgot-password", "/api/account/reset-password"};
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityErrorHandler errorHandler) throws Exception {

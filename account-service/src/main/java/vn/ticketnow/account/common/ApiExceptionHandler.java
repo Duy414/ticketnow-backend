@@ -35,6 +35,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.CONFLICT, "Email đã tồn tại", "Email này đã được đăng ký.");
     }
 
+    @ExceptionHandler
+    ProblemDetail handleUnauthorized(UnauthorizedException e) {
+        return problem(HttpStatus.UNAUTHORIZED, "Chưa đăng nhập", e.getMessage());
+    }
+
     @ExceptionHandler({DataAccessException.class, TransactionException.class})
     ProblemDetail handleDatabaseError(Exception e) {
         log.error("Lỗi database", e);

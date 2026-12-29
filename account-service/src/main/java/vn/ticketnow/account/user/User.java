@@ -1,5 +1,6 @@
 package vn.ticketnow.account.user;
 
+import java.time.Duration;
 import java.time.Instant;
 
 import org.hibernate.annotations.CreationTimestamp;
@@ -16,10 +17,12 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** Các cột trạng thái và khóa đăng nhập dùng giá trị mặc định của database, sẽ khai báo khi cần. */
 @Entity
 @Table(name = "users")
 public class User {
+
+    private static final int MAX_FAILED_LOGINS = 5;
+    private static final Duration LOCK_DURATION = Duration.ofMinutes(15);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -43,6 +46,19 @@ public class User {
     @Column(nullable = false, length = 20)
     private Role role;
 
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(nullable = false, length = 20)
+    private UserStatus status = UserStatus.ACTIVE;
+
+    /** Số lần nhập sai mật khẩu liên tiếp. */
+    @Column(name = "failed_login_count", nullable = false)
+    private int failedLoginCount;
+
+    /** Khóa tạm đến lúc này vì nhập sai nhiều lần. */
+    @Column(name = "locked_until")
+    private Instant lockedUntil;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -62,12 +78,40 @@ public class User {
         this.role = role;
     }
 
+    public boolean isLockedByAdmin() {
+        return status == UserStatus.LOCKED;
+    }
+
+    public boolean isTemporarilyLocked(Instant now) {
+        return lockedUntil != null && lockedUntil.isAfter(now);
+    }
+
+    /** Chỉ gọi khi không còn bị khóa tạm. Nếu lần khóa trước đã hết hạn thì đếm lại từ đầu. */
+    public void recordFailedLogin(Instant now) {
+        if (lockedUntil != null) {
+            resetFailedLogins();
+        }
+        failedLoginCount++;
+        if (failedLoginCount >= MAX_FAILED_LOGINS) {
+            lockedUntil = now.plus(LOCK_DURATION);
+        }
+    }
+
+    public void resetFailedLogins() {
+        failedLoginCount = 0;
+        lockedUntil = null;
+    }
+
     public Long getId() {
         return id;
     }
 
     public String getEmail() {
         return email;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
     }
 
     public String getFullName() {

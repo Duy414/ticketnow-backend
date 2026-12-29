@@ -23,6 +23,14 @@ spring:
 server:
   port: ${ACCOUNT_SERVICE_PORT:8081}
 
+app:
+  jwt:
+    # Khóa ký access token, dạng Base64, ít nhất 32 byte.
+    secret: ${JWT_SECRET:}
+  refresh-cookie:
+    # true: trình duyệt chỉ gửi cookie qua HTTPS (riêng localhost vẫn được).
+    secure: ${COOKIE_SECURE:true}
+
 # Ở mức DEBUG, hai lớp này in nguyên dữ liệu bị lỗi, có thể gồm mật khẩu.
 logging:
   level:

@@ -12,4 +12,12 @@
     <artifactId>account-service</artifactId>
     <name>account-service</name>
     <description>Tài khoản, đăng nhập và phân quyền</description>
+
+    <dependencies>
+        <!-- Ký và kiểm tra JWT -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+        </dependency>
+    </dependencies>
 </project>

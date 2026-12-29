@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+
+target/
+*.log
+*.sql.gz
+*.dump
+
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.DS_Store

@@ -23,6 +23,12 @@ spring:
 server:
   port: ${ACCOUNT_SERVICE_PORT:8081}
 
+# Ở mức DEBUG, hai lớp này in nguyên dữ liệu bị lỗi, có thể gồm mật khẩu.
+logging:
+  level:
+    org.springframework.web.method.HandlerMethod: INFO
+    org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: INFO
+
 # GET /api/account/health cho biết service, MySQL có đang hoạt động không.
 management:
   endpoints:

@@ -10,3 +10,7 @@ app:
     secret: a2hvYS1naWEtY2hpLWR1bmctY2hvLXRlc3QtMDEyMzQ1Njc4OQ==
   refresh-cookie:
     secure: true
+  admin:
+    # Để trống để test không tạo ADMIN từ file .env.
+    email: ""
+    password: ""

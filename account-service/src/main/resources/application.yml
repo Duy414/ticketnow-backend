@@ -6,6 +6,11 @@ spring:
     import:
       - "optional:file:.env[.properties]"
       - "optional:file:../.env[.properties]"
+  jackson:
+    datatype:
+      enum:
+        # Không cho gửi số thay cho tên, ví dụ "role": 3.
+        fail-on-numbers-for-enums: true
   datasource:
     # Database riêng của service, tự tạo ở lần chạy đầu.
     url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/ticketnow_account?createDatabaseIfNotExist=true
@@ -30,6 +35,10 @@ app:
   refresh-cookie:
     # true: trình duyệt chỉ gửi cookie qua HTTPS (riêng localhost vẫn được).
     secure: ${COOKIE_SECURE:true}
+  admin:
+    # ADMIN đầu tiên, chỉ dùng khi database chưa có ADMIN nào.
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
 
 # Ở mức DEBUG, hai lớp này in nguyên dữ liệu bị lỗi, có thể gồm mật khẩu.
 logging:

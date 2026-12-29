@@ -102,6 +102,24 @@ public class User {
         lockedUntil = null;
     }
 
+    public boolean isActiveAdmin() {
+        return role == Role.ADMIN && status == UserStatus.ACTIVE;
+    }
+
+    public void changeRole(Role role) {
+        this.role = role;
+    }
+
+    public void lock() {
+        status = UserStatus.LOCKED;
+    }
+
+    /** Mở khóa, xóa luôn khóa tạm do nhập sai mật khẩu. */
+    public void unlock() {
+        status = UserStatus.ACTIVE;
+        resetFailedLogins();
+    }
+
     public Long getId() {
         return id;
     }
@@ -124,5 +142,17 @@ public class User {
 
     public Role getRole() {
         return role;
+    }
+
+    public UserStatus getStatus() {
+        return status;
+    }
+
+    public Instant getLockedUntil() {
+        return lockedUntil;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
     }
 }

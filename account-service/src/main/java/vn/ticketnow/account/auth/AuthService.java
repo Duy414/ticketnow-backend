@@ -62,11 +62,13 @@ public class AuthService {
             throw new UnauthorizedException(REFRESH_ERROR);
         }
         String hash = TokenService.hash(refreshToken);
+        // Khóa người dùng trước, để không cấp token mới đúng lúc admin đang hủy phiên của người đó.
+        User user = refreshTokens.findUserId(hash).flatMap(users::findByIdForUpdate)
+                .orElseThrow(() -> new UnauthorizedException(REFRESH_ERROR));
         Instant now = Instant.now();
         if (refreshTokens.revokeActive(hash, now) == 0) {
             throw new UnauthorizedException(REFRESH_ERROR);
         }
-        User user = refreshTokens.findOwner(hash);
         if (user.isLockedByAdmin()) {
             throw new UnauthorizedException(REFRESH_ERROR);
         }

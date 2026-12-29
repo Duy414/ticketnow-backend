@@ -7,7 +7,7 @@ Hai nguyên tắc chính của thiết kế:
 - **Redis giữ chỗ tạm 10 phút, MySQL quyết định ghế đã bán.** Bảng `tickets` có `UNIQUE(event_seat_id)`, nên một ghế không thể có hai vé dù Redis mất dữ liệu.
 - **Tiền đã về thì luôn có kết cục rõ ràng:** cấp đủ vé, hoặc chờ hoàn tiền. Không có đơn nào mất tiền mà không được xử lý.
 
-Mục lục: [1. ERD](#1-erd) · [2. Trạng thái ghế](#2-trạng-thái-ghế) · [3. Trạng thái đơn](#3-trạng-thái-đơn) · [4. Trạng thái vé](#4-trạng-thái-vé) · [5. Luồng giữ ghế](#5-luồng-giữ-ghế) · [6. Thanh toán, thanh toán trễ và hoàn tiền](#6-thanh-toán-thanh-toán-trễ-và-hoàn-tiền) · [7. Mã chức năng](#7-mã-chức-năng)
+Mục lục: [1. ERD](#1-erd) · [2. Trạng thái ghế](#2-trạng-thái-ghế) · [3. Trạng thái đơn](#3-trạng-thái-đơn) · [4. Trạng thái vé](#4-trạng-thái-vé) · [5. Luồng giữ ghế](#5-luồng-giữ-ghế) · [6. Thanh toán, thanh toán trễ và hoàn tiền](#6-thanh-toán-thanh-toán-trễ-và-hoàn-tiền)
 
 Các sơ đồ vẽ bằng draw.io, bản gốc để chỉnh sửa: [so-do-ticketnow.drawio](so-do/so-do-ticketnow.drawio).
 
@@ -143,22 +143,3 @@ Cấp vé, đổi trạng thái đơn, đổi trạng thái giao dịch và ghi 
 | 200 đơn cùng thêm vé cho một ghế | 1 thành công, 199 bị chặn |
 | 20 kết quả VNPay giống nhau xử lý song song | Cấp vé đúng 1 lần |
 | 50 lần soát cùng một vé cùng lúc | 1 lần cho vào |
-
-## 7. Mã chức năng
-
-Đã rà file "Danh sach chuc nang du an dat ve.xlsx": 39 chức năng có 39 mã khác nhau, không có mã trùng. 8 yêu cầu phi chức năng dùng mã riêng PC01 đến PC08.
-
-| Nhóm | Mã | Số lượng |
-|---|---|---|
-| Tài khoản và phân quyền | TK01 đến TK05 | 5 |
-| Xem sự kiện | SK01 đến SK03 | 3 |
-| Quản lý sự kiện | QS01 đến QS04 | 4 |
-| Sơ đồ ghế và giá vé | GH01 đến GH03 | 3 |
-| Chọn ghế và đặt vé | DV01 đến DV07 | 7 |
-| Thanh toán và hoàn tiền | TT01 đến TT05 | 5 |
-| Đơn hàng và vé điện tử | VE01 đến VE05 | 5 |
-| Soát vé trên web | SV01 đến SV03 | 3 |
-| Thống kê và giám sát | BC01 đến BC04 | 4 |
-| **Tổng** | | **39** |
-
-Chức năng liên quan trong tài liệu này: GH03 (khóa ghế), DV01 đến DV07 (giữ ghế), TT01 đến TT04 (thanh toán, hoàn tiền), VE01 và VE02 (phát hành, gửi vé), SV01 (soát vé), QS03 (hủy sự kiện).

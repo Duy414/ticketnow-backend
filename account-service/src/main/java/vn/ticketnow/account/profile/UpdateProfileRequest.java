@@ -12,7 +12,7 @@ public record UpdateProfileRequest(
         @Size(max = 100, message = "Họ tên không được dài quá 100 ký tự.")
         String fullName,
 
-        @Pattern(regexp = "\\+?[0-9]{8,15}", message = "Số điện thoại không đúng định dạng.")
+        @Pattern(regexp = PhoneNumbers.MOBILE, message = PhoneNumbers.ERROR)
         String phone) {
 
     public UpdateProfileRequest {

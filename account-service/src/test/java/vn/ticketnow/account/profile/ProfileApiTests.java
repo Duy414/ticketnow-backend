@@ -45,6 +45,8 @@ class ProfileApiTests {
     private static final String EMAIL = "an@profile-test.example";
     private static final String PASSWORD = "MatKhauCu-123";
     private static final String NEW_PASSWORD = "MatKhauMoi-456";
+    private static final String PHONE_ERROR =
+            "Số điện thoại phải là số di động Việt Nam gồm 10 chữ số, ví dụ 0912345678.";
     private static final String WRONG_PASSWORD_ERROR =
             "Mật khẩu hiện tại không đúng, hoặc bạn đã nhập sai quá nhiều lần.";
 
@@ -119,9 +121,9 @@ class ProfileApiTests {
                 """)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fullName").value("Trần Bình"))
-                .andExpect(jsonPath("$.phone").value("+84901112223"));
+                .andExpect(jsonPath("$.phone").value("0901112223"));
 
-        assertThat(user()).containsEntry("full_name", "Trần Bình").containsEntry("phone", "+84901112223")
+        assertThat(user()).containsEntry("full_name", "Trần Bình").containsEntry("phone", "0901112223")
                 .containsEntry("role", "CUSTOMER").containsEntry("status", "ACTIVE");
     }
 
@@ -133,7 +135,8 @@ class ProfileApiTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"0912 345 678", "0912.345.678", "0912-345-678"})
+    @ValueSource(strings = {"0912345678", "0912 345 678", "0912.345.678", "0912-345-678", "+84 912 345 678",
+            "84912345678"})
     void soDienThoaiDuocLamSachTruocKhiLuu(String phone) throws Exception {
         updateProfile("{\"fullName\":\"Nguyễn An\",\"phone\":\"%s\"}".formatted(phone))
                 .andExpect(status().isOk())
@@ -144,11 +147,11 @@ class ProfileApiTests {
 
     /** "---" là nhập sai, không được coi là bỏ trống để xóa số. */
     @ParameterizedTest
-    @ValueSource(strings = {"1234 567", "---"})
+    @ValueSource(strings = {"091234567", "0212345678", "+1 5551234567", "---"})
     void soDienThoaiSaiTra400VaGiuSoCu(String phone) throws Exception {
         updateProfile("{\"fullName\":\"Nguyễn An\",\"phone\":\"%s\"}".formatted(phone))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors.phone").value("Số điện thoại không đúng định dạng."));
+                .andExpect(jsonPath("$.errors.phone").value(PHONE_ERROR));
 
         assertThat(user().get("phone")).isEqualTo("0901234567");
     }
@@ -157,7 +160,7 @@ class ProfileApiTests {
     void hoSoSaiTra400() throws Exception {
         updateProfile("{\"fullName\":\" \",\"phone\":\"abc\"}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.fullName").value("Vui lòng nhập họ tên."))
-                .andExpect(jsonPath("$.errors.phone").value("Số điện thoại không đúng định dạng."));
+                .andExpect(jsonPath("$.errors.phone").value(PHONE_ERROR));
     }
 
     // ----- Đổi mật khẩu -----

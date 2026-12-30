@@ -36,6 +36,8 @@ import org.springframework.transaction.annotation.Transactional;
 class RegisterApiTests {
 
     private static final String PASSWORD = "BiMat-12345";
+    private static final String PHONE_ERROR =
+            "Số điện thoại phải là số di động Việt Nam gồm 10 chữ số, ví dụ 0912345678.";
 
     @Autowired
     MockMvc mockMvc;
@@ -117,9 +119,14 @@ class RegisterApiTests {
             "0912 345 678, 0912345678",
             "0912.345.678, 0912345678",
             "0912-345-678, 0912345678",
-            "+84 912.345-678, +84912345678",
-            "1234 5678, 12345678",
-            "123456789 012345, 123456789012345"})
+            "0912345678, 0912345678",
+            "+84912345678, 0912345678",
+            "84912345678, 0912345678",
+            "+84 912.345-678, 0912345678",
+            "0312345678, 0312345678",
+            "0512345678, 0512345678",
+            "0712345678, 0712345678",
+            "0812345678, 0812345678"})
     void soDienThoaiDuocLamSachTruocKhiLuu(String phone, String saved) throws Exception {
         register(body("phone@example.com", PASSWORD, "Thử", "\"" + phone + "\""))
                 .andExpect(status().isCreated())
@@ -128,13 +135,14 @@ class RegisterApiTests {
         assertThat(findUser("phone@example.com").get("phone")).isEqualTo(saved);
     }
 
-    /** Dấu phân cách không được tính là chữ số. */
+    /** 9 số, 11 số, sai đầu số, số cố định, số nước ngoài, thừa số 0 sau 84, có chữ cái, chỉ có dấu. */
     @ParameterizedTest
-    @ValueSource(strings = {"1234 567", "1234567890 123456", "0912/345/678", "0912+345678", "---"})
+    @ValueSource(strings = {"091234567", "0912 345 67", "09123456789", "0123456789", "0212345678", "+84212345678",
+            "+1 5551234567", "+840912345678", "8491234567", "09123A5678", "0912/345/678", "0912+345678", "---"})
     void soDienThoaiSaiTra400(String phone) throws Exception {
         register(body("phone@example.com", PASSWORD, "Thử", "\"" + phone + "\""))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors.phone").value("Số điện thoại không đúng định dạng."));
+                .andExpect(jsonPath("$.errors.phone").value(PHONE_ERROR));
     }
 
     @ParameterizedTest
@@ -235,7 +243,7 @@ class RegisterApiTests {
         register(body("khong-phai-email", PASSWORD, "Thử", "\"abc\""))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.email").value("Email không đúng định dạng."))
-                .andExpect(jsonPath("$.errors.phone").value("Số điện thoại không đúng định dạng."));
+                .andExpect(jsonPath("$.errors.phone").value(PHONE_ERROR));
     }
 
     @Test

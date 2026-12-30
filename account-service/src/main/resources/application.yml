@@ -6,6 +6,11 @@ spring:
     import:
       - "optional:file:.env[.properties]"
       - "optional:file:../.env[.properties]"
+  jackson:
+    datatype:
+      enum:
+        # Không cho gửi số thay cho tên, ví dụ "role": 3.
+        fail-on-numbers-for-enums: true
   datasource:
     # Database riêng của service, tự tạo ở lần chạy đầu.
     url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/ticketnow_account?createDatabaseIfNotExist=true
@@ -19,9 +24,43 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      # Luôn mã hóa bằng STARTTLS. Có thời hạn chờ để máy chủ mail treo không làm kẹt hàng đợi.
+      "[mail.smtp.starttls.enable]": true
+      "[mail.smtp.starttls.required]": true
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
 
 server:
   port: ${ACCOUNT_SERVICE_PORT:8081}
+
+app:
+  # Địa chỉ frontend, dùng để tạo link trong email.
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  mail:
+    from: ${MAIL_FROM:}
+  jwt:
+    # Khóa ký access token, dạng Base64, ít nhất 32 byte.
+    secret: ${JWT_SECRET:}
+  refresh-cookie:
+    # true: trình duyệt chỉ gửi cookie qua HTTPS (riêng localhost vẫn được).
+    secure: ${COOKIE_SECURE:true}
+  admin:
+    # ADMIN đầu tiên, chỉ dùng khi database chưa có ADMIN nào.
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+
+# Ở mức DEBUG, hai lớp này in nguyên dữ liệu bị lỗi, có thể gồm mật khẩu.
+logging:
+  level:
+    org.springframework.web.method.HandlerMethod: INFO
+    org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: INFO
 
 # GET /api/account/health cho biết service, MySQL có đang hoạt động không.
 management:
@@ -33,3 +72,7 @@ management:
   endpoint:
     health:
       show-components: always
+  # Lỗi mail không được làm cả service báo DOWN.
+  health:
+    mail:
+      enabled: false

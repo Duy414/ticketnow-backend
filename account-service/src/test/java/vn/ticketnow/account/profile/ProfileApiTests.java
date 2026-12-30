@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -131,6 +132,27 @@ class ProfileApiTests {
         assertThat(user().get("phone")).isNull();
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"0912 345 678", "0912.345.678", "0912-345-678"})
+    void soDienThoaiDuocLamSachTruocKhiLuu(String phone) throws Exception {
+        updateProfile("{\"fullName\":\"Nguyễn An\",\"phone\":\"%s\"}".formatted(phone))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phone").value("0912345678"));
+
+        assertThat(user().get("phone")).isEqualTo("0912345678");
+    }
+
+    /** "---" là nhập sai, không được coi là bỏ trống để xóa số. */
+    @ParameterizedTest
+    @ValueSource(strings = {"1234 567", "---"})
+    void soDienThoaiSaiTra400VaGiuSoCu(String phone) throws Exception {
+        updateProfile("{\"fullName\":\"Nguyễn An\",\"phone\":\"%s\"}".formatted(phone))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.phone").value("Số điện thoại không đúng định dạng."));
+
+        assertThat(user().get("phone")).isEqualTo("0901234567");
+    }
+
     @Test
     void hoSoSaiTra400() throws Exception {
         updateProfile("{\"fullName\":\" \",\"phone\":\"abc\"}").andExpect(status().isBadRequest())
@@ -190,10 +212,19 @@ class ProfileApiTests {
                 .andExpect(jsonPath("$.errors.newPassword").value("Mật khẩu phải có ít nhất 8 ký tự."));
         asUser(changePassword(PASSWORD, "ạ".repeat(25))).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.newPassword").value("Mật khẩu không được dài quá 72 byte."));
+        asUser(changePassword(PASSWORD, " ".repeat(8))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.newPassword").value("Mật khẩu không được chỉ gồm khoảng trắng."));
         asUser(put("/api/account/me/password").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.currentPassword").isNotEmpty())
                 .andExpect(jsonPath("$.errors.newPassword").isNotEmpty());
+    }
+
+    @Test
+    void matKhauMoiCoDauCachDuocNhan() throws Exception {
+        asUser(changePassword(PASSWORD, "mat khau moi")).andExpect(status().isNoContent());
+
+        login("mat khau moi").andExpect(status().isOk());
     }
 
     // ----- Hàm dùng chung -----

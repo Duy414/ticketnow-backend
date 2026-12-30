@@ -13,6 +13,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -109,6 +110,87 @@ class RegisterApiTests {
 
         assertThat(findUser("jose@example.com").get("email")).isEqualTo("jose@example.com");
         assertThat(findUser("josé@example.com").get("email")).isEqualTo("josé@example.com");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "0912 345 678, 0912345678",
+            "0912.345.678, 0912345678",
+            "0912-345-678, 0912345678",
+            "+84 912.345-678, +84912345678",
+            "1234 5678, 12345678",
+            "123456789 012345, 123456789012345"})
+    void soDienThoaiDuocLamSachTruocKhiLuu(String phone, String saved) throws Exception {
+        register(body("phone@example.com", PASSWORD, "Thử", "\"" + phone + "\""))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.phone").value(saved));
+
+        assertThat(findUser("phone@example.com").get("phone")).isEqualTo(saved);
+    }
+
+    /** Dấu phân cách không được tính là chữ số. */
+    @ParameterizedTest
+    @ValueSource(strings = {"1234 567", "1234567890 123456", "0912/345/678", "0912+345678", "---"})
+    void soDienThoaiSaiTra400(String phone) throws Exception {
+        register(body("phone@example.com", PASSWORD, "Thử", "\"" + phone + "\""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.phone").value("Số điện thoại không đúng định dạng."));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"an@example.vn", "an@mail.example.com", "josé@example.com", "an@tên-miền.vn"})
+    void emailCoTenMienDayDuDuocNhan(String email) throws Exception {
+        register(body(email, PASSWORD, "Thử", "null")).andExpect(status().isCreated());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"khong-co-that@a", "an@localhost", "an@example.c", "an.nguyen@example"})
+    void emailThieuDuoiTenMienTra400(String email) throws Exception {
+        register(body(email, PASSWORD, "Thử", "null"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.email").value("Email không đúng định dạng."));
+    }
+
+    @Test
+    void emailRongVanBaoVuiLongNhap() throws Exception {
+        register(body(" ", PASSWORD, "Thử", "null"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.email").value("Vui lòng nhập email."));
+    }
+
+    /** Quy tắc tên miền chỉ áp dụng khi đăng ký. */
+    @Test
+    void taiKhoanCuCoEmailNganVanDangNhapDuoc() throws Exception {
+        jdbc.update("""
+                INSERT INTO users (email, password_hash, full_name, created_at, updated_at)
+                VALUES ('cu@a', ?, 'Thử', NOW(6), NOW(6))
+                """, new BCryptPasswordEncoder(4).encode(PASSWORD));
+
+        mockMvc.perform(post("/api/account/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"cu@a\",\"password\":\"%s\"}".formatted(PASSWORD)))
+                .andExpect(status().isOk());
+    }
+
+    /** Dài bao nhiêu cũng báo cùng một câu. \\u00a0 là dấu cách không ngắt dòng. */
+    @ParameterizedTest
+    @ValueSource(strings = {"   ", "        ", "\\t\\t\\t\\t        ", "\\u00a0\\u00a0\\u00a0\\u00a0\\u00a0\\u00a0\\u00a0\\u00a0"})
+    void matKhauChiCoKhoangTrangTra400(String password) throws Exception {
+        register(body("trang@example.com", password, "Thử", "null"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.password").value("Mật khẩu không được chỉ gồm khoảng trắng."));
+        register(body("trang@example.com", " ".repeat(73), "Thử", "null"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.password").value("Mật khẩu không được chỉ gồm khoảng trắng."));
+    }
+
+    @Test
+    void matKhauCoDauCachDuocNhanVaKhongBiCat() throws Exception {
+        String password = " mat khau 1 ";
+        register(body("cach@example.com", password, "Thử", "null")).andExpect(status().isCreated());
+
+        String hash = (String) findUser("cach@example.com").get("password_hash");
+        assertThat(new BCryptPasswordEncoder().matches(password, hash)).isTrue();
+        assertThat(new BCryptPasswordEncoder().matches(password.strip(), hash)).isFalse();
     }
 
     @Test

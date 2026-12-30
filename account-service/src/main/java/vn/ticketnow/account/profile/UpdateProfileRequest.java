@@ -1,5 +1,7 @@
 package vn.ticketnow.account.profile;
 
+import vn.ticketnow.account.user.PhoneNumbers;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -15,6 +17,6 @@ public record UpdateProfileRequest(
 
     public UpdateProfileRequest {
         fullName = fullName == null ? null : fullName.strip();
-        phone = phone == null || phone.isBlank() ? null : phone.strip();
+        phone = PhoneNumbers.clean(phone);
     }
 }

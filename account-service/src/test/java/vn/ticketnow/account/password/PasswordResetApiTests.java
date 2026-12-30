@@ -204,6 +204,12 @@ class PasswordResetApiTests {
                 .andExpect(jsonPath("$.errors.email").value("Email không đúng định dạng."));
     }
 
+    /** Quy tắc tên miền chỉ áp dụng khi đăng ký. */
+    @Test
+    void emailNganCuaTaiKhoanCuVanDuocNhan() throws Exception {
+        forgot("khong-co-that@a");
+    }
+
     // ----- Đặt lại mật khẩu -----
 
     @Test
@@ -282,10 +288,19 @@ class PasswordResetApiTests {
                 .andExpect(jsonPath("$.errors.password").value("Mật khẩu phải có ít nhất 8 ký tự."));
         reset(token, "a".repeat(73)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.password").value("Mật khẩu không được dài quá 72 byte."));
+        reset(token, " ".repeat(8)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.password").value("Mật khẩu không được chỉ gồm khoảng trắng."));
         postJson("reset-password", "{}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.token").isNotEmpty())
                 .andExpect(jsonPath("$.errors.password").value("Vui lòng nhập mật khẩu."));
         reset(token, "a".repeat(72)).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void matKhauMoiCoDauCachDuocNhan() throws Exception {
+        reset(requestToken(), "mat khau moi").andExpect(status().isNoContent());
+
+        login("mat khau moi").andExpect(status().isOk());
     }
 
     // ----- Log và health -----
